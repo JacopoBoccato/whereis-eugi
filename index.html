@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#683e2f" />
+    <meta
+      name="description"
+      content="Un anno di piccoli aggiornamenti, una settimana alla volta."
+    />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/icon-192.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>Dove sei, Eugi?</title>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#home"
+        ><span class="brand-icon"
+          ><img src="assets/buddha.svg" alt="" width="46" height="46"
+        /></span>
+        dove sei, Eugi?</a
+      >
+      <div class="header-right">
+        <span class="year">PRESENZA E AMICIZIA · 2027</span
+        ><button id="logout" class="quiet" hidden>Esci ↗</button>
+      </div>
+    </header>
+    <main id="app" aria-live="polite"></main>
+    <div id="toast" role="status" hidden></div>
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>

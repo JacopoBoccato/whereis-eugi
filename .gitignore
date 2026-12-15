@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+config.local.js
+node_modules/
+.supabase/
+*.zip
+.DS_Store
+dist/
+.aws/
+.codex/
+.agents/
+backups/
+backup-*.sql
+
+.preview-sites/

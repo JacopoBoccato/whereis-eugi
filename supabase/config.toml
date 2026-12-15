@@ -1,0 +1,4 @@
+project_id = "whereis-eugi"
+[functions.api]
+verify_jwt = false
+# JWTs are validated with auth.getUser inside the handler; Cron uses its own secret.

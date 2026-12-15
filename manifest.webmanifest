@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Dove sei, Eugi?",
+  "short_name": "Eugi",
+  "lang": "it",
+  "description": "52 settimane di presenza, amicizia e pensieri del Buddha",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6efe3",
+  "theme_color": "#683e2f",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
