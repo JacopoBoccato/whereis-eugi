@@ -1,4 +1,4 @@
-const CACHE = "eugi-private-quotes-v5";
+const CACHE = "eugi-mobile-width-v6";
 const FILES = [
   "./",
   "./index.html",
