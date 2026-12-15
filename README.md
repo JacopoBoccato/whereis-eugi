@@ -4,7 +4,7 @@ Applicazione privata in italiano per raccogliere un anno di Eugi. Ogni settimana
 
 Il recap finale in stile Spotify è un’edizione speciale da costruire con il prompt dell’organizzatore, che verrà fornito più avanti. La pagina è bloccata durante l’anno; non è stata inventata una presentazione finale al posto di quel prompt. [Flusso aggiornato e rotazione PDB](docs/RACCOLTA_PDB.md). [Anteprima del layout](docs/layout-preview.html).
 
-**Implemented source, not a hosted deployment.** Accounts, provider credentials and your explicit deployment authorization are still required. Nothing has been published and no messages have been sent. Read [provider limits](docs/PROVIDERS.md) before choosing Free: Supabase can pause Free projects, including their automation. A guarantee of uninterrupted, unattended operation is incompatible with the Free tier.
+**Codice e demo mobile pubblicati.** Repository: [JacopoBoccato/whereis-eugi](https://github.com/JacopoBoccato/whereis-eugi). [Apri la demo dal telefono](https://jacopoboccato.github.io/whereis-eugi/?demo=1). La demo salva solo sul browser; Supabase, Resend e la rubrica reale restano da configurare. Nessuna email reale è stata inviata. Read [provider limits](docs/PROVIDERS.md) before choosing Free: Supabase can pause Free projects, including their automation. A guarantee of uninterrupted, unattended operation is incompatible with the Free tier.
 
 ## Tema Buddha e 52 pensieri
 
