@@ -9,6 +9,7 @@
     "check:edge": "deno check --node-modules-dir=auto supabase/functions/api/index.ts",
     "format": "prettier --write src tests supabase/functions index.html styles.css config.js sw.js",
     "build": "node scripts/build-site.mjs",
+    "bundle:edge": "node scripts/bundle-edge.mjs",
     "test:edge": "deno test --allow-env tests/edge_test.ts tests/gmail_test.ts",
     "preview:email": "node scripts/preview-email.mjs",
     "preview:layout": "node scripts/preview-layout.mjs"
