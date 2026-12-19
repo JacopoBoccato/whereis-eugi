@@ -6,6 +6,12 @@ Il recap finale in stile Spotify è un’edizione speciale da costruire con il p
 
 **Codice e demo mobile pubblicati.** Repository: [JacopoBoccato/whereis-eugi](https://github.com/JacopoBoccato/whereis-eugi). [Apri la demo dal telefono](https://jacopoboccato.github.io/whereis-eugi/?demo=1). La demo salva solo sul browser; Supabase, Resend e la rubrica reale restano da configurare. Nessuna email reale è stata inviata. Read [provider limits](docs/PROVIDERS.md) before choosing Free: Supabase can pause Free projects, including their automation. A guarantee of uninterrupted, unattended operation is incompatible with the Free tier.
 
+## Mittente Gmail dedicato
+
+Il percorso scelto ora è un nuovo account Gmail dedicato alla PDB. Il backend supporta `MAIL_PROVIDER=gmail`, SMTP TLS sulla porta 465 e password per le app conservata nei segreti Edge. Il tuo account personale non è usato come mittente. [Guida Gmail passo passo](docs/GMAIL_SETUP.md). La creazione dell’account e la prima prova reale richiedono ancora il tuo intervento; nessuna password va inviata in chat.
+
+Per aggiornare un database esistente applica la migrazione **008_mail_provider.sql** prima della nuova funzione. Le istruzioni Resend sotto restano valide per l’opzione alternativa `MAIL_PROVIDER=resend`; non occorre un dominio verificato per usare l’account Gmail. Configura anche l’SMTP di Supabase Auth separatamente per i codici di accesso.
+
 ## Tema Buddha e 52 pensieri
 
 Il sito usa colori zafferano, oro e terra, illustrazioni del Buddha in meditazione e una raccolta già completa di **52 pensieri**, riservati alle email. Ogni settimana tutti i nove amici ricevono il pensiero; solo il destinatario di turno riceve anche il messaggio speciale. Le frasi non sono incluse nel sito pubblicato e non compaiono nell’interfaccia di Eugi. Le risposte del partecipante restano intatte.
@@ -47,6 +53,8 @@ No browser connection was available in the implementation environment. Automated
 - `supabase/migrations/004_morning_schedule.sql`: moves Friday/Saturday notifications to 11:00 for existing installations and future weeks.
 - `supabase/migrations/005_questionnaire_refresh.sql`: updates the questionnaire and adds validated integer counts for existing installations.
 - `supabase/functions/_shared/email.js`: independent recipient jobs, HTML/plain-text email template and JPEG attachments.
+- `supabase/functions/_shared/mail-transport.js`: server-only Gmail SMTP and Resend transports, safe failure classification and sender checks.
+- `supabase/migrations/008_mail_provider.sql`: provider tracking for notification attempts.
 - `supabase/functions/api/index.ts`: authenticated participant/admin endpoints and secret-protected worker.
 - `supabase/functions/_shared/logic.js`: schedule, configuration validation and recap formatting.
 - `tests/`: date/DST, questionnaire, ZIP/CSV, auth refresh, delivery, PostgreSQL/RLS, and DOM workflow tests.

@@ -16,7 +16,7 @@ La rubrica va configurata prima dell’avvio reale. Al salvataggio il backend as
 
 ## Orari e attivazione
 
-Europe/Rome, inclusi i cambi d’ora: invito venerdì alle **11:00**, promemoria sabato alle **11:00**, chiusura e messaggio speciale domenica alle **20:00**. Il computer può restare spento. Configura Supabase, Resend e il mittente verificato come nel README; in raccolta non serve `RECAP_RECIPIENTS`. Mantieni `EMAIL_ENABLED=false` nei test. Attivalo solo dopo la configurazione reale di destinatari e rubrica.
+Europe/Rome, inclusi i cambi d’ora: invito venerdì alle **11:00**, promemoria sabato alle **11:00**, chiusura e messaggio speciale domenica alle **20:00**. Il computer può restare spento. Configura Supabase e il Gmail dedicato come nella [guida Gmail](GMAIL_SETUP.md); Resend con dominio verificato resta un’alternativa; in raccolta non serve `RECAP_RECIPIENTS`. Mantieni `EMAIL_ENABLED=false` nei test. Attivalo solo dopo la configurazione reale di destinatari e rubrica.
 
 Per aggiornare un database già esistente esegui le migrazioni mancanti in ordine: 005 aggiorna domande e conteggio; 006 attiva la raccolta riservata; 007 aggiunge domanda settimanale e associazione del destinatario. Non rieseguire la 001 su un database esistente. Tutte le migrazioni sono incluse nel repository; nessuna è stata applicata a servizi esterni.
 

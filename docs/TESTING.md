@@ -103,3 +103,7 @@ Participant deletion also cascades outbox/reports by their subject user ID, prev
 In staging set `RECAP_RECIPIENTS` to synthetic test addresses and keep `EMAIL_ENABLED=false`. The admin simulation shows one payload per recipient plus an attachment filename, without dispatching messages. On a deliberately authorized live mail test, inspect the photo in the received email, the HTML and plain-text versions, individual To headers and the per-recipient queue statuses. Never use a real group for routine automated tests. Gmail/OAuth connection failures in ChatGPT do not affect Resend: the app does not use Gmail OAuth.
 
 La rotazione attuale usa nove destinatari ed esclude l’indirizzo di Eugi. I test verificano nove email con il pensiero, un solo messaggio personale, assenza di altre risposte o foto e idempotenza delle esecuzioni ripetute. Le frasi sono server-only; la build pubblica non contiene il loro catalogo.
+
+## Gmail senza invii reali
+
+`tests/mail-transport.test.js` usa SMTP simulato e il vero compilatore MIME per controllare mittente dedicato, TLS/porta 465, destinatario singolo, allegati e header, errori privi di credenziali e gestione degli esiti incerti. `tests/gmail_test.ts` verifica la generazione MIME anche nel runtime Deno, senza permesso di rete. I test Resend restano esplicitamente sul trasporto simulato Resend. Il test database applica anche la migrazione 008. Nessuno di questi test crea un account Google o invia un’email. La prova Gmail reale richiede ancora l’account e i segreti configurati.

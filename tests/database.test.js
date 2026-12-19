@@ -44,6 +44,7 @@ test(
       "005_questionnaire_refresh.sql",
       "006_year_end_collection.sql",
       "007_weekly_prompts_and_rotation.sql",
+      "008_mail_provider.sql",
     ])
       await db.exec(
         await readFile(

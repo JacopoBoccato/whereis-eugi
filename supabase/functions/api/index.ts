@@ -1,3 +1,9 @@
+import {
+  createMailSender,
+  mailProvider,
+  sendingAddress,
+  failureStatus,
+} from "../_shared/mail-transport.js";
 import { weeklyMailJobs, weeklyMailKey } from "../_shared/weekly-mail.js";
 import {
   pdbMembers,
@@ -95,7 +101,7 @@ async function payload(w: any, kind: string, persist = true) {
   if (kind === "recap") {
     const r = await report(w, persist);
     return {
-      from: env("EMAIL_FROM"),
+      from: sendingAddress(env),
       to: [env("ADMIN_EMAIL")],
       subject: `Eugi · riepilogo settimana ${w.id}`,
       text:
@@ -104,7 +110,7 @@ async function payload(w: any, kind: string, persist = true) {
     };
   }
   return {
-    from: env("EMAIL_FROM"),
+    from: sendingAddress(env),
     to: [env("PARTICIPANT_EMAIL")],
     subject: `Eugi · ${kind === "invite" ? "il tuo aggiornamento" : "promemoria"} · settimana ${w.id}`,
     text: `Ciao Eugi, raccontaci la tua settimana e aggiungi una foto. Puoi modificare le risposte fino a domenica alle ${new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" }).format(new Date(w.closes_at))}.\n${env("APP_URL")}?week=${w.id}`,
@@ -119,7 +125,7 @@ async function enqueue(w: any, kind: string) {
     const jobs = await recapJobs({
       week: w.id,
       report: r,
-      from: env("EMAIL_FROM"),
+      from: sendingAddress(env),
       adminEmail: env("ADMIN_EMAIL"),
       groupRecipients: env("RECAP_RECIPIENTS"),
       appUrl: env("APP_URL"),
@@ -162,7 +168,7 @@ async function enqueueWeekMail(w: any, members: any[]) {
     week: w.id,
     members,
     submission: sub,
-    from: env("EMAIL_FROM"),
+    from: sendingAddress(env),
     userId: participant.id,
   });
   check(
@@ -172,6 +178,7 @@ async function enqueueWeekMail(w: any, members: any[]) {
   );
 }
 async function worker() {
+  const provider = mailProvider(env);
   const settings = check(
     await db.from("settings").select("value").single(),
   ).value;
@@ -239,17 +246,39 @@ async function worker() {
       .update({
         status: "uncertain",
         last_error:
-          "Finestra idempotenza scaduta: verificare Resend prima di reinviare",
+          "Finestra di recupero scaduta: verificare il provider prima di reinviare",
       })
       .in("status", ["sending", "failed"])
       .lt("first_attempt", new Date(Date.now() - 23 * 3600000).toISOString()),
+  );
+  const staleBefore = new Date(Date.now() - 10 * 60000).toISOString();
+  check(
+    await db
+      .from("notifications")
+      .update({
+        status: "uncertain",
+        last_error:
+          "Esito Gmail non confermato: controlla Posta inviata prima di reinviare.",
+      })
+      .eq("status", "sending")
+      .or(
+        provider === "gmail"
+          ? "delivery_provider.eq.gmail,delivery_provider.is.null"
+          : "delivery_provider.eq.gmail",
+      )
+      .lt("locked_at", staleBefore),
   );
   check(
     await db
       .from("notifications")
       .update({ status: "failed", next_attempt: new Date().toISOString() })
       .eq("status", "sending")
-      .lt("locked_at", new Date(Date.now() - 10 * 60000).toISOString()),
+      .or(
+        provider === "resend"
+          ? "delivery_provider.eq.resend,delivery_provider.is.null"
+          : "delivery_provider.eq.resend",
+      )
+      .lt("locked_at", staleBefore),
   );
   if (env("EMAIL_ENABLED") !== "true") {
     await log(
@@ -259,12 +288,37 @@ async function worker() {
     );
     return;
   }
+  const sender = await createMailSender(env);
   const photoCache = new Map<string, Uint8Array>();
   for (let i = 0; i < 5; i++) {
     const rows = check(await db.rpc("claim_notification"));
     const n = rows?.[0];
     if (!n) break;
+    let deliveryStarted = false;
     try {
+      if (
+        (n.delivery_provider && n.delivery_provider !== provider) ||
+        (!n.delivery_provider && n.attempts > 1 && provider === "gmail")
+      ) {
+        check(
+          await db
+            .from("notifications")
+            .update({
+              status: "uncertain",
+              last_error:
+                "Provider modificato o precedente esito sconosciuto: controlla la posta prima di reinviare.",
+            })
+            .eq("id", n.id),
+        );
+        await log("error", "mail_provider_changed", n.id);
+        continue;
+      }
+      check(
+        await db
+          .from("notifications")
+          .update({ delivery_provider: provider })
+          .eq("id", n.id),
+      );
       if (
         ["recap", "special", "wisdom"].includes(n.kind) &&
         n.payload.to.some(
@@ -346,21 +400,8 @@ async function worker() {
       }
       const outgoing = mailWithPhoto(n.payload, photo, n.week_id);
       if (i > 0) await new Promise((resolve) => setTimeout(resolve, 550));
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${env("RESEND_API_KEY")}`,
-          "Content-Type": "application/json",
-          "Idempotency-Key": n.key,
-        },
-        body: JSON.stringify(outgoing),
-        signal: AbortSignal.timeout(15000),
-      });
-      if (!res.ok)
-        throw Error(
-          `Resend ${res.status}: ${(await res.text()).slice(0, 300)}`,
-        );
-      const data = await res.json();
+      deliveryStarted = true;
+      const data = await sender.send(n, outgoing);
       check(
         await db
           .from("notifications")
@@ -377,7 +418,7 @@ async function worker() {
         await db
           .from("notifications")
           .update({
-            status: "failed",
+            status: failureStatus(provider, e, deliveryStarted),
             last_error: String(e),
             next_attempt: new Date(
               Date.now() + Math.min(3600, 60 * 2 ** n.attempts) * 1000,
@@ -394,10 +435,10 @@ async function worker() {
               kind: "alert",
               key: `alert-${new Date().toISOString().slice(0, 10)}`,
               payload: {
-                from: env("EMAIL_FROM"),
+                from: sendingAddress(env),
                 to: [env("ADMIN_EMAIL")],
                 subject: "Eugi · errore automazione",
-                text: `Un invio richiede attenzione. Controlla la dashboard e Resend. ${env("APP_URL")}#admin`,
+                text: `Un invio richiede attenzione. Controlla la dashboard e la posta del mittente. ${env("APP_URL")}#admin`,
               },
             },
             { onConflict: "key", ignoreDuplicates: true },
@@ -502,6 +543,7 @@ Deno.serve(async (req) => {
           result.members = members.map(({ id, name }: any) => ({ id, name }));
           result.delivery = {
             mode: "email",
+            provider: mailProvider(env),
             groupRecipients: recipientList(env("RECAP_RECIPIENTS")).length,
             emailEnabled: env("EMAIL_ENABLED") === "true",
           };
@@ -700,7 +742,7 @@ Deno.serve(async (req) => {
                     await recapJobs({
                       week: w.id,
                       report: r,
-                      from: env("EMAIL_FROM"),
+                      from: sendingAddress(env),
                       adminEmail: env("ADMIN_EMAIL"),
                       groupRecipients: env("RECAP_RECIPIENTS"),
                       appUrl: env("APP_URL"),

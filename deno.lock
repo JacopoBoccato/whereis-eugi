@@ -6,6 +6,7 @@
     "npm:deno@2.9.9": "2.9.9",
     "npm:happy-dom@21.0.4": "21.0.4",
     "npm:heic2any@0.0.4": "0.0.4",
+    "npm:nodemailer@10.6.7": "10.6.7",
     "npm:prettier@3.10.3": "3.10.3"
   },
   "npm": {
@@ -147,6 +148,9 @@
     "heic2any@0.0.4": {
       "integrity": "sha512-3lLnZiDELfabVH87htnRolZ2iehX9zwpRyGNz22GKXIu0fznlblf0/ftppXKNqS26dqFSeqfIBhAmAj/uSp0cA=="
     },
+    "nodemailer@10.6.7": {
+      "integrity": "sha512-oM3qCUHeOdWD7Y88IymeI/zl33dbg585hKl49e1inGhb5Z9fSOGSdrXXTCkbw6389t6Dhwf369nyF1z2tGnvLQ=="
+    },
     "prettier@3.10.3": {
       "integrity": "sha512-BTnIlluKDaNehpeqxmLdnGWzqQymkp9A7bk0oPcKBeXaTGreVa0Kc/Wmu/T1baKNCbxvDPBVCaRP4ZGCfL16QA==",
       "bin": true
@@ -181,6 +185,7 @@
         "npm:deno@2.9.9",
         "npm:happy-dom@21.0.4",
         "npm:heic2any@0.0.4",
+        "npm:nodemailer@10.6.7",
         "npm:prettier@3.10.3"
       ]
     }

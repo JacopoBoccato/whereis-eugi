@@ -8,6 +8,8 @@ for (const [k, v] of Object.entries({
   APP_URL: "https://example.test/eugi/",
   CRON_SECRET: "test-cron-secret",
   EMAIL_ENABLED: "false",
+  MAIL_PROVIDER: "resend",
+  RESEND_API_KEY: "test-key-never-used-outside-stubs",
   EMAIL_FROM: "sender@example.test",
   ADMIN_EMAIL: "admin@example.test",
   PARTICIPANT_EMAIL: "participant@example.test",

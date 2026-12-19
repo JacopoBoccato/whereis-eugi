@@ -9,7 +9,7 @@
     "check:edge": "deno check --node-modules-dir=auto supabase/functions/api/index.ts",
     "format": "prettier --write src tests supabase/functions index.html styles.css config.js sw.js",
     "build": "node scripts/build-site.mjs",
-    "test:edge": "deno test --allow-env tests/edge_test.ts",
+    "test:edge": "deno test --allow-env tests/edge_test.ts tests/gmail_test.ts",
     "preview:email": "node scripts/preview-email.mjs",
     "preview:layout": "node scripts/preview-layout.mjs"
   },
@@ -18,6 +18,7 @@
     "deno": "2.9.9",
     "happy-dom": "21.0.4",
     "heic2any": "0.0.4",
+    "nodemailer": "10.6.7",
     "prettier": "3.10.3"
   }
 }
