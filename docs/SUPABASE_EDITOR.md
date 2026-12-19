@@ -18,6 +18,13 @@ il contenuto iniziale di `index.ts` con il file generato. Usa esattamente il nom
 con `auth.getUser` e usa un segreto separato per Cron. Le chiavi pubbliche non
 autorizzano l'accesso ai dati.
 
+Il nome visualizzato e lo slug dell'URL possono differire. Il progetto attuale
+è stato pubblicato all'URL `/functions/v1/rapid-service`: `config.js` imposta
+`apiFunction: "rapid-service"` per usare questo indirizzo. Se il campo manca, il
+frontend usa `api`. Prima di eseguire `002_cron.sql` su questo progetto, sostituisci
+`/functions/v1/api` con `/functions/v1/rapid-service` anche nel job Cron: il nome
+visualizzato della funzione non modifica il suo indirizzo effettivo.
+
 Questo deploy non configura Cron e non attiva l'invio settimanale. Per ora il sito
 può autenticare un profilo autorizzato e caricare lo stato del questionario; il
 calendario di produzione parte il 4 gennaio 2027, quindi una prova anticipata

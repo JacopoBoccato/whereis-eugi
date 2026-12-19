@@ -61,15 +61,18 @@ async function token() {
   return session.access_token;
 }
 export async function api(action, data = {}) {
-  const r = await fetch(`${config.supabaseUrl}/functions/v1/api`, {
-    method: "POST",
-    headers: {
-      apikey: config.anonKey,
-      Authorization: `Bearer ${await token()}`,
-      "Content-Type": "application/json",
+  const r = await fetch(
+    `${config.supabaseUrl}/functions/v1/${encodeURIComponent(config.apiFunction || "api")}`,
+    {
+      method: "POST",
+      headers: {
+        apikey: config.anonKey,
+        Authorization: `Bearer ${await token()}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ action, ...data }),
     },
-    body: JSON.stringify({ action, ...data }),
-  });
+  );
   const d = await r.json();
   if (!r.ok) throw Error(d.error || "Operazione non riuscita");
   return d;

@@ -1,4 +1,4 @@
-const CACHE = "eugi-supabase-config-v7";
+const CACHE = "eugi-function-route-v8";
 const FILES = [
   "./",
   "./index.html",

@@ -7,6 +7,7 @@ test("OTP disables registration, session refresh is single-flight, logout clears
   globalThis.localStorage = win.localStorage;
   config.supabaseUrl = "https://test.invalid";
   config.anonKey = "public-test-key";
+  config.apiFunction = "rapid-service";
   const calls = [];
   globalThis.fetch = async (url, options) => {
     calls.push({ url, options, body: JSON.parse(options.body) });
@@ -41,6 +42,13 @@ test("OTP disables registration, session refresh is single-flight, logout clears
       .Authorization,
     "Bearer fresh",
   );
+  assert.equal(
+    calls.find((c) => c.url.includes("/functions/")).url,
+    "https://test.invalid/functions/v1/rapid-service",
+  );
+  delete config.apiFunction;
+  await api("state");
+  assert.equal(calls.at(-1).url, "https://test.invalid/functions/v1/api");
   await logout();
   assert.equal(loggedIn(), false);
   assert.equal(localStorage.getItem("eugi-session"), null);
