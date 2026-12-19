@@ -1,4 +1,4 @@
-const CACHE = "eugi-mobile-width-v6";
+const CACHE = "eugi-supabase-config-v7";
 const FILES = [
   "./",
   "./index.html",
