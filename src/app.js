@@ -36,12 +36,17 @@ const esc = (v) =>
       ],
   );
 const demo = new URLSearchParams(location.search).has("demo");
+const presentation =
+  demo && new URLSearchParams(location.search).has("present");
+const demoStorageKey = presentation ? "eugi-presentation-v1" : "eugi-demo";
 let state,
   photoBlob,
   photoPreview,
   draft = {},
   selectedWeek =
-    Number(new URLSearchParams(location.search).get("week")) || undefined,
+    (presentation
+      ? undefined
+      : Number(new URLSearchParams(location.search).get("week"))) || undefined,
   selectedReport;
 let demoNow = new Date("2027-01-08T17:00:00Z");
 function notice(message, error = false) {
@@ -86,7 +91,7 @@ function demoWeeks(settings, qs) {
 function demoState() {
   let saved;
   try {
-    saved = JSON.parse(localStorage.getItem("eugi-demo") || "null");
+    saved = JSON.parse(localStorage.getItem(demoStorageKey) || "null");
   } catch {}
   if (
     saved &&
@@ -117,7 +122,7 @@ function demoState() {
     saved.questions = revise(saved.questions);
     for (const w of saved.weeks)
       if (Date.parse(w.closes_at) > +demoNow) w.questions = revise(w.questions);
-    localStorage.setItem("eugi-demo", JSON.stringify(saved));
+    localStorage.setItem(demoStorageKey, JSON.stringify(saved));
   }
   if (saved) {
     saved.settings.recapMode ??= "year_end";
@@ -150,7 +155,7 @@ function demoState() {
   );
 }
 function persistDemo() {
-  localStorage.setItem("eugi-demo", JSON.stringify(state));
+  localStorage.setItem(demoStorageKey, JSON.stringify(state));
 }
 async function refresh() {
   state = demo ? demoState() : await api("state");
@@ -183,26 +188,32 @@ function navigation(active) {
   return `<nav aria-label="Navigazione"><a href="#home" class="${active === "home" ? "active" : ""}">La tua settimana</a><a href="#history" class="${active === "history" ? "active" : ""}">${collectOnly(state.settings) ? "Edizione speciale" : "Il tuo anno"} <span class="small">${state.submissions.length}</span></a>${state.profile.role === "admin" ? `<a href="#admin" class="${active === "admin" ? "active" : ""}">Dashboard</a>` : ""}</nav>`;
 }
 function demoBar() {
+  if (presentation)
+    return `<div class="demo presentation-demo"><span>ANTEPRIMA · dati di prova solo su questo dispositivo</span><button class="quiet" id="reset-demo">Ricomincia</button></div>`;
   return demo
     ? `<div class="demo"><span>MODALITÀ DEMO · dati solo su questo browser · nessun invio</span><select id="demo-role" aria-label="Ruolo demo"><option value="participant" ${state.profile.role === "participant" ? "selected" : ""}>Partecipante</option><option value="admin" ${state.profile.role === "admin" ? "selected" : ""}>Amministratore</option></select><input id="demo-date" aria-label="Data simulata" type="datetime-local" value="${demoNow.toISOString().slice(0, 16)}"><button class="quiet" id="reset-demo">Azzera</button></div>`
     : "";
 }
 function bindDemo() {
   if (!demo) return;
-  $("#demo-role").onchange = (e) => {
-    state.profile.role = e.target.value;
-    persistDemo();
-    location.hash = e.target.value === "admin" ? "admin" : "home";
-    render();
-  };
-  $("#demo-date").onchange = (e) => {
-    demoNow = new Date(e.target.value + "Z");
-    selectedWeek = null;
-    render();
-  };
-  $("#reset-demo").onclick = () => {
-    localStorage.removeItem("eugi-demo");
-    state = demoState();
+  if (!presentation) {
+    $("#demo-role").onchange = (e) => {
+      state.profile.role = e.target.value;
+      persistDemo();
+      location.hash = e.target.value === "admin" ? "admin" : "home";
+      render();
+    };
+    $("#demo-date").onchange = (e) => {
+      demoNow = new Date(e.target.value + "Z");
+      selectedWeek = null;
+      render();
+    };
+  }
+  $("#reset-demo").onclick = async () => {
+    localStorage.removeItem(demoStorageKey);
+    selectedWeek = undefined;
+    await refresh();
+    location.hash = "home";
     render();
   };
 }
@@ -285,7 +296,7 @@ function home() {
   photoBlob = null;
   if (photoPreview) URL.revokeObjectURL(photoPreview);
   photoPreview = null;
-  return `${navigation("home")}<div class="intro"><div><div class="eyebrow">UN PICCOLO RITUALE DI PRESENZA</div><h1>Ciao ${esc(state.profile.display_name)}, <em>come va?</em></h1></div><span class="date-pill">◷ &nbsp; ${dateLabel(w.opens_at)} – ${dateLabel(w.closes_at)}</span></div><div class="layout"><section><div class="card"><div class="card-head"><div><h2>La tua settimana <span class="small">/ ${String(w.id).padStart(2, "0")}</span></h2><span class="small">${open ? "Puoi modificare le risposte fino a domenica alle " + state.settings.close + "." : "Questo questionario è chiuso."}</span></div><span class="badge">${sub ? "✓ Completata" : "● Da raccontare"}</span></div><form id="questionnaire"><fieldset ${!open || state.profile.role === "admin" ? "disabled" : ""} style="border:0;padding:0;margin:0">${collectionFields(w)}<div class="field"><label><span class="number">${String(w.questions.length + 1).padStart(2, "0")}</span>Foto della settimana <span class="optional">una foto, un ricordo</span></label><div class="photo-drop"><div id="photo-preview">${sub?.photos?.length ? '<span class="small">✓ Foto già caricata. Puoi sostituirla.</span>' : '<span class="symbol">▧</span><strong>Un piccolo scorcio della tua settimana</strong>'}</div><input id="photo-file" type="file" accept="image/*" aria-label="Scegli una foto"><div class="actions" style="justify-content:center"><button type="button" class="quiet" id="camera-button">◎ Scatta una foto</button></div><input id="camera" type="file" accept="image/*" capture="environment" hidden style="display:none"><p>JPEG, PNG, WebP, HEIC · compressa e privata · max 25 MB in ingresso</p></div></div><div class="save-row"><button class="btn" type="submit">Salva la settimana &nbsp; ✓</button></div></fieldset></form></div><div id="review"></div></section><aside>${progress()}</aside></div>`;
+  return `${navigation("home")}<div class="intro"><div><div class="eyebrow">UN PICCOLO RITUALE DI PRESENZA</div><h1>Ciao ${esc(state.profile.display_name)}, <em>come va?</em></h1></div><span class="date-pill">◷ &nbsp; ${dateLabel(w.opens_at)} – ${dateLabel(w.closes_at)}</span></div><div class="layout"><section><div class="card"><div class="card-head"><div><h2>La tua settimana <span class="small">/ ${String(w.id).padStart(2, "0")}</span></h2><span class="small">${open ? "Puoi modificare le risposte fino a domenica alle " + state.settings.close + "." : "Questo questionario è chiuso."}</span></div><span class="badge">${sub ? "✓ Completata" : "● Da raccontare"}</span></div><form id="questionnaire"><fieldset ${!open || state.profile.role === "admin" ? "disabled" : ""} style="border:0;padding:0;margin:0">${collectionFields(w)}<div class="field"><label><span class="number">${String(w.questions.length + 1).padStart(2, "0")}</span>Foto della settimana <span class="optional">una foto, un ricordo</span></label><div class="photo-drop"><div id="photo-preview">${demo && /^data:image\/jpeg;base64,/.test(sub?.photos?.[0]?.path || "") ? `<img class="preview-photo" src="${esc(sub.photos[0].path)}" alt="Foto della settimana salvata"><p class="small">Foto salvata. Puoi sostituirla.</p>` : sub?.photos?.length ? '<span class="small">✓ Foto già caricata. Puoi sostituirla.</span>' : '<span class="symbol">▧</span><strong>Un piccolo scorcio della tua settimana</strong>'}</div><input id="photo-file" type="file" accept="image/*" aria-label="Scegli una foto"><div class="actions" style="justify-content:center"><button type="button" class="quiet" id="camera-button">◎ Scatta una foto</button></div><input id="camera" type="file" accept="image/*" capture="environment" hidden style="display:none"><p>JPEG, PNG, WebP, HEIC · compressa e privata · max 25 MB in ingresso</p></div></div><div class="save-row"><button class="btn" type="submit">Salva la settimana &nbsp; ✓</button></div></fieldset></form></div><div id="review"></div></section><aside>${progress()}</aside></div>`;
 }
 async function fileChosen(file) {
   photoBlob = await compress(file);
