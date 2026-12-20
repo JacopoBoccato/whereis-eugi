@@ -1,4 +1,4 @@
-const CACHE = "eugi-presentation-v9";
+const CACHE = "eugi-private-collection-v10";
 const FILES = [
   "./",
   "./index.html",

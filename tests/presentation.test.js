@@ -99,7 +99,12 @@ test("presentation saves a sample photo and answers, resets separately, and neve
     assert.ok(document.body.textContent.includes("Completata"));
     location.hash = "history";
     win.dispatchEvent(new win.Event("hashchange"));
-    assert.ok($(".finale-locked"));
+    assert.equal($(".finale-locked"), null);
+    assert.ok($("#questionnaire"));
+    assert.equal($('a[href="#history"]'), null);
+    assert.ok(
+      !document.body.textContent.toLowerCase().includes("edizione speciale"),
+    );
     assert.ok(!document.body.textContent.includes("La sorpresa si aspetta"));
     assert.ok(!document.body.textContent.includes("prompt dell’organizzatore"));
     await $("#reset-demo").onclick();

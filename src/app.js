@@ -185,7 +185,7 @@ function dateLabel(date) {
   }).format(new Date(date));
 }
 function navigation(active) {
-  return `<nav aria-label="Navigazione"><a href="#home" class="${active === "home" ? "active" : ""}">La tua settimana</a><a href="#history" class="${active === "history" ? "active" : ""}">${collectOnly(state.settings) ? "Edizione speciale" : "Il tuo anno"} <span class="small">${state.submissions.length}</span></a>${state.profile.role === "admin" ? `<a href="#admin" class="${active === "admin" ? "active" : ""}">Dashboard</a>` : ""}</nav>`;
+  return `<nav aria-label="Navigazione"><a href="#home" class="${active === "home" ? "active" : ""}">La tua settimana</a>${collectOnly(state.settings) ? "" : `<a href="#history" class="${active === "history" ? "active" : ""}">Il tuo anno <span class="small">${state.submissions.length}</span></a>`}${state.profile.role === "admin" ? `<a href="#admin" class="${active === "admin" ? "active" : ""}">Dashboard</a>` : ""}</nav>`;
 }
 function demoBar() {
   if (presentation)
@@ -246,14 +246,8 @@ function collectionFields(w) {
       : "")
   );
 }
-function yearEndPage() {
-  const done = state.submissions.length;
-  const ended =
-    +(demo ? demoNow : new Date()) >= Date.parse(state.weeks.at(-1).closes_at);
-  return `${navigation("history")}<div class="intro"><div><div class="eyebrow">PDB · EDIZIONE SPECIALE</div><h1>Il tuo anno.<br><em>Lo scopriamo alla fine.</em></h1></div></div><section class="card finale-locked"><div class="finale-lock" aria-hidden="true">◇</div><span class="badge">${ended ? "Raccolta conclusa" : "RISERVATO FINO ALLA FINE"}</span><h2>${ended ? "Il materiale è pronto per l’edizione speciale." : "I ricordi si raccolgono."}</h2><div class="collection-count"><strong>${done}</strong><span>settimane salvate / ${state.settings.weeks}</span></div><p class="small">Nessun recap settimanale da aprire o condividere.</p></section><div class="privacy"><details><summary>Privacy e dati personali</summary><p>Foto e risposte restano nella raccolta riservata. Il messaggio speciale viene recapitato solo al membro di turno. Le copie già consegnate via email non possono essere richiamate.</p>${state.profile.role === "participant" ? '<button class="btn danger" id="delete-data">Elimina il mio account e tutti i miei dati</button>' : ""}</details></div>`;
-}
 function collectionAdmin() {
-  return `${navigation("admin")}<div class="intro"><div><div class="eyebrow">RACCOLTA RISERVATA</div><h1>Un anno da <em>mettere da parte.</em></h1><p>Promemoria a Eugi, foto e messaggi custoditi, un messaggio personale a turno.</p></div></div><div class="stats"><div class="card"><strong>${state.submissions.length}</strong><p>Settimane salvate</p></div><div class="card"><strong>9</strong><p>Destinatari nella rotazione</p></div><div class="card"><strong>${state.notifications.filter((n) => n.kind === "special" && n.status === "sent").length}</strong><p>Messaggi speciali inviati</p></div></div><section class="card"><h2>La rotazione PDB</h2><p class="small">Nomi ed email saranno configurati insieme. Gli indirizzi non saranno visibili agli altri membri.</p><div class="rotation-grid">${Array.from({ length: 9 }, (_, i) => `<div><span>${String(i + 1).padStart(2, "0")}</span><strong>${esc(state.members?.[i]?.name || "Nome da assegnare")}</strong></div>`).join("")}</div></section><section class="card"><h2>Materiale per l’edizione finale</h2><p>Le foto, i messaggi alla PDB e il conteggio settimanale sono raccolti per il tuo prompt. Nessun recap settimanale viene generato o inviato.</p><div class="actions"><button class="btn secondary" id="export-json">Esporta raccolta JSON</button><button class="btn secondary" id="export-csv">Risposte CSV</button><button class="btn secondary" id="export-zip">Foto ZIP</button></div></section><section class="card" id="week-tools"><h2>Controllo della raccolta</h2><div class="actions"><select id="admin-week" aria-label="Seleziona settimana" style="width:auto">${state.weeks.map((w) => `<option value="${w.id}" ${w.id === displayWeek() ? "selected" : ""}>Settimana ${w.id} · ${submission(w.id) ? "salvata" : "in attesa"}</option>`).join("")}</select><button class="btn secondary" id="manual-reminder">Accoda promemoria</button></div><details><summary>Test automazione</summary><input id="sim-date" type="datetime-local" value="2027-01-08T10:00" aria-label="Data simulazione UTC"><button class="btn secondary" id="simulate">Simula senza inviare</button><pre id="simulation" class="recap" hidden></pre></details></section><section class="card"><details><summary>Impostazioni calendario e domande</summary><form id="settings-form"><label for="schedule-json">Calendario</label><textarea id="schedule-json" class="settings-json">${esc(JSON.stringify(state.settings, null, 2))}</textarea><label for="questions-json">Domande</label><textarea id="questions-json" class="settings-json">${esc(JSON.stringify(state.questions, null, 2))}</textarea><button class="btn">Salva impostazioni</button></form></details></section>`;
+  return `${navigation("admin")}<div class="intro"><div><div class="eyebrow">RACCOLTA RISERVATA</div><h1>Un anno da <em>mettere da parte.</em></h1><p>Promemoria a Eugi, foto e messaggi custoditi, un messaggio personale a turno.</p></div></div><div class="stats"><div class="card"><strong>${state.submissions.length}</strong><p>Settimane salvate</p></div><div class="card"><strong>9</strong><p>Destinatari nella rotazione</p></div><div class="card"><strong>${state.notifications.filter((n) => n.kind === "special" && n.status === "sent").length}</strong><p>Messaggi speciali inviati</p></div></div><section class="card"><h2>La rotazione PDB</h2><p class="small">Nomi ed email saranno configurati insieme. Gli indirizzi non saranno visibili agli altri membri.</p><div class="rotation-grid">${Array.from({ length: 9 }, (_, i) => `<div><span>${String(i + 1).padStart(2, "0")}</span><strong>${esc(state.members?.[i]?.name || "Nome da assegnare")}</strong></div>`).join("")}</div></section><section class="card"><h2>Materiale raccolto</h2><p>Foto, risposte e messaggi salvati. Nessun recap settimanale viene inviato.</p><div class="actions"><button class="btn secondary" id="export-json">Esporta raccolta JSON</button><button class="btn secondary" id="export-csv">Risposte CSV</button><button class="btn secondary" id="export-zip">Foto ZIP</button></div></section><section class="card" id="week-tools"><h2>Controllo della raccolta</h2><div class="actions"><select id="admin-week" aria-label="Seleziona settimana" style="width:auto">${state.weeks.map((w) => `<option value="${w.id}" ${w.id === displayWeek() ? "selected" : ""}>Settimana ${w.id} · ${submission(w.id) ? "salvata" : "in attesa"}</option>`).join("")}</select><button class="btn secondary" id="manual-reminder">Accoda promemoria</button></div><details><summary>Test automazione</summary><input id="sim-date" type="datetime-local" value="2027-01-08T10:00" aria-label="Data simulazione UTC"><button class="btn secondary" id="simulate">Simula senza inviare</button><pre id="simulation" class="recap" hidden></pre></details></section><section class="card"><details><summary>Impostazioni calendario e domande</summary><form id="settings-form"><label for="schedule-json">Calendario</label><textarea id="schedule-json" class="settings-json">${esc(JSON.stringify(state.settings, null, 2))}</textarea><label for="questions-json">Domande</label><textarea id="questions-json" class="settings-json">${esc(JSON.stringify(state.questions, null, 2))}</textarea><button class="btn">Salva impostazioni</button></form></details></section>`;
 }
 function progress() {
   const n = state.submissions.length;
@@ -369,7 +363,7 @@ async function save() {
   notice("La tua settimana è salvata. Grazie per esserci!");
 }
 function history() {
-  if (collectOnly(state.settings)) return yearEndPage();
+  if (collectOnly(state.settings)) return home();
   return `${navigation("history")}<div class="intro"><div><div class="eyebrow">IL TUO ALBUM, UNA SETTIMANA ALLA VOLTA</div><h1>Un anno di <em>piccole cose.</em></h1><p>${state.submissions.length} aggiornamenti, tutti da ritrovare.</p></div></div>${
     state.submissions.length
       ? `<div class="gallery">${[...state.submissions]
@@ -643,8 +637,12 @@ function bindAdmin() {
     }, e.target);
 }
 function render() {
+  const requestedRoute = location.hash.slice(1) || "home";
   const route =
-    location.hash === "#quotes" ? "home" : location.hash.slice(1) || "home";
+    requestedRoute === "quotes" ||
+    (requestedRoute === "history" && collectOnly(state.settings))
+      ? "home"
+      : requestedRoute;
   app.innerHTML =
     demoBar() +
     (route === "admin" && state.profile.role === "admin"

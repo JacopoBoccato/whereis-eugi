@@ -14,7 +14,7 @@ accede alla rubrica privata. Il badge ANTEPRIMA rende esplicita questa distinzio
 3. Compila i campi e aggiungi una foto di esempio.
 4. Premi **Salva la settimana**: compare lo stato completato e la foto rimane visibile.
 5. Ricarica per mostrare che il browser conserva le risposte e la foto.
-6. Apri **Edizione speciale**: la raccolta finale resta riservata.
+6. Non sono presenti link o anticipazioni della sorpresa finale nell’interfaccia partecipante.
 7. Premi **Ricomincia** per ripetere la presentazione: azzera solo i campioni di questa
    anteprima, lasciando intatti sessione privata e demo con strumenti amministratore.
 

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
 import { readFile } from "node:fs/promises";
-test("participant saves privately, sees locked finale and rotation; no weekly recap or network sends", async () => {
+test("participant saves privately, sees no final-edition page, and can use demo admin tools", async () => {
   const win = new Window({ url: "http://localhost:5173/?demo=1" });
   win.document.write(
     await readFile(new URL("../index.html", import.meta.url), "utf8"),
@@ -111,7 +111,9 @@ test("participant saves privately, sees locked finale and rotation; no weekly re
   location.hash = "history";
   win.dispatchEvent(new win.Event("hashchange"));
   assert.equal(win.document.querySelectorAll(".gallery article").length, 0);
-  assert.ok($(".finale-locked"));
+  assert.equal($(".finale-locked"), null);
+  assert.ok($("#questionnaire"));
+  assert.equal($('a[href="#history"]'), null);
   assert.equal($("#recap-panel"), null);
   $("#demo-role").value = "admin";
   $("#demo-role").onchange({ target: $("#demo-role") });
