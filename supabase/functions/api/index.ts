@@ -20,6 +20,7 @@ import {
 import { withWeeklyQuote, noUpdateMessage } from "../_shared/quotes.js";
 import { createClient } from "npm:@supabase/supabase-js@2.49.8";
 import { message, due, validateSettings } from "../_shared/logic.js";
+import { personalTestMail } from "../_shared/test-email.js";
 const env = (k: string) => Deno.env.get(k) || "";
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
   auth: { persistSession: false },
@@ -296,6 +297,18 @@ async function worker() {
     if (!n) break;
     let deliveryStarted = false;
     try {
+      if (n.kind === "test") {
+        check(
+          await db
+            .from("notifications")
+            .update({
+              status: "uncertain",
+              last_error: "Prova personale: nessun reinvio automatico.",
+            })
+            .eq("id", n.id),
+        );
+        continue;
+      }
       if (
         (n.delivery_provider && n.delivery_provider !== provider) ||
         (!n.delivery_provider && n.attempts > 1 && provider === "gmail")
@@ -513,6 +526,88 @@ Deno.serve(async (req) => {
     const members = pdbMembers(env("PDB_MEMBERS"), env("PARTICIPANT_EMAIL"));
     let result: any = { ok: true };
     switch (b.action) {
+      case "test_email": {
+        const recipient = (user.email || "").trim().toLowerCase();
+        // The prototype owner can send only to their verified login address,
+        // even while their profile is temporarily the test participant.
+        if (!recipient || recipient !== env("ADMIN_EMAIL").trim().toLowerCase())
+          throw Error("La prova email è riservata all’organizzatore.");
+        const w = check(
+          await db.from("weeks").select("*").eq("id", b.week).single(),
+        );
+        const { payload: testPayload, withPhoto } = personalTestMail({
+          from: sendingAddress(env),
+          recipient,
+          week: w.id,
+          questions: decorateWeek(w, []).questions,
+          answers: b.answers,
+          image: b.image,
+        });
+        const notification = {
+          id: crypto.randomUUID(),
+          user_id: user.id,
+          week_id: null,
+          kind: "test",
+          key: `test-${user.id}-${Math.floor(Date.now() / 120000)}`,
+          payload: testPayload,
+          status: "sending",
+          attempts: 1,
+          delivery_provider: mailProvider(env),
+          first_attempt: new Date().toISOString(),
+          locked_at: new Date().toISOString(),
+        };
+        // Reserve once per two-minute window. Never queue a pending test that
+        // Cron could later deliver. Binary photo data is not persisted here.
+        const inserted = check(
+          await db
+            .from("notifications")
+            .upsert(notification, { onConflict: "key", ignoreDuplicates: true })
+            .select("id"),
+        );
+        if (!inserted?.length)
+          throw Error(
+            "Una prova è già stata richiesta. Controlla la posta e attendi due minuti prima di riprovare.",
+          );
+        let started = false;
+        try {
+          const sender = await createMailSender(env);
+          started = true;
+          const sent = await sender.send(notification, withPhoto);
+          check(
+            await db
+              .from("notifications")
+              .update({
+                status: "sent",
+                sent_at: new Date().toISOString(),
+                provider_id: sent.id,
+                locked_at: null,
+              })
+              .eq("id", notification.id),
+          );
+        } catch (error) {
+          const status =
+            started && (error as any)?.retrySafe !== true
+              ? "uncertain"
+              : "cancelled";
+          check(
+            await db
+              .from("notifications")
+              .update({
+                status,
+                locked_at: null,
+                last_error: String(error).slice(0, 1000),
+              })
+              .eq("id", notification.id),
+          );
+          if (status === "uncertain")
+            throw Error(
+              "Esito dell’invio non confermato. Controlla la posta prima di riprovare.",
+            );
+          throw error;
+        }
+        result = { ok: true, to: recipient };
+        break;
+      }
       case "state": {
         result = {
           profile,

@@ -3,9 +3,11 @@
 Link dedicato: https://jacopoboccato.github.io/whereis-eugi/?demo=1&present=1
 
 Questa anteprima usa una settimana di esempio già aperta, senza modificare il
-calendario di produzione di gennaio. Non richiede login e non contatta il backend:
-risposte e foto di esempio restano nel browser di chi la usa. Non invia email e non
-accede alla rubrica privata. Il badge ANTEPRIMA rende esplicita questa distinzione.
+calendario di produzione di gennaio. Non richiede login e non contatta il backend durante la compilazione:
+risposte e foto di esempio restano nel browser di chi la usa. Non accede alla rubrica privata.
+L’organizzatore può scegliere esplicitamente **Prova l’email, solo per te** dopo
+il salvataggio: verifica il proprio indirizzo con OTP, poi invia una sola email
+a se stesso con testo originale e foto. Nessun invio al gruppo è previsto. Il badge ANTEPRIMA rende esplicita questa distinzione.
 
 ## Percorso per mostrare l'idea
 
@@ -30,3 +32,16 @@ nel browser dopo la correzione JWT. L'anteprima non costituisce una verifica di 
 passaggi. Restano da completare gli account definitivi, la rubrica di nove amici,
 Cron, il test degli invii Edge e la loro attivazione. Le prime email possono partire
 a gennaio senza anticipare il calendario per la presentazione.
+
+## Abilitare la prova personale
+
+Aggiorna la funzione esistente con `supabase/dashboard/api.ts`, generato da
+`npm run bundle:edge`. L’azione `test_email` accetta solo utenti autenticati con
+profilo e indirizzo verificato uguale ad `ADMIN_EMAIL`. Ignora qualsiasi
+destinatario passato dal browser e non usa `PDB_MEMBERS`. Il calendario di gennaio
+e `EMAIL_ENABLED=false` restano invariati. Ogni richiesta esplicita ha un limite
+di una prova ogni due minuti; Cron non reinvia mai le prove personali.
+
+L’email di prova contiene risposte e foto per controllarne l’aspetto. Non cambia
+il contenuto degli invii settimanali reali: foto e risposte generali non vengono
+spedite al gruppo. Nessuna frase del Buddha viene aggiunta alla prova personale.

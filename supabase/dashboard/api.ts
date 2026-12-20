@@ -703,6 +703,42 @@ function message(week, questions, answers) {
   return withWeeklyQuote(formatRecap(week, questions, answers), week);
 }
 
+// supabase/functions/_shared/test-email.js
+function personalTestMail({ from, recipient, week, questions, answers, image }) {
+  if (!Number.isInteger(week) || week < 1 || week > 104) throw Error("Settimana non valida.");
+  if (!answers || typeof answers !== "object" || Array.isArray(answers)) throw Error("Risposte non valide.");
+  for (const q of questions) {
+    const value = answers[q.id];
+    if (q.required && (value == null || String(value).trim() === "")) throw Error(`Completa la risposta: ${q.label}`);
+    if (value != null && (![
+      "string",
+      "number"
+    ].includes(typeof value) || String(value).length > 6e3)) throw Error("Risposta non valida o troppo lunga.");
+  }
+  if (typeof image !== "string" || image.length > 2000030 || !image.startsWith("data:image/jpeg;base64,")) throw Error("Salva prima una foto JPEG nel questionario.");
+  let photo;
+  try {
+    photo = Uint8Array.from(atob(image.slice("data:image/jpeg;base64,".length)), (c) => c.charCodeAt(0));
+  } catch {
+    throw Error("Foto non valida.");
+  }
+  if (photo.length > 15e5 || photo[0] !== 255 || photo[1] !== 216 || photo[2] !== 255) throw Error("Foto JPEG non valida o troppo grande.");
+  const text = "PROVA PERSONALE \xB7 Questa email \xE8 stata inviata solo a te.\n\n" + formatRecap(week, questions, answers);
+  const payload2 = {
+    from,
+    to: [
+      recipient
+    ],
+    subject: `PDB \xB7 prova personale \xB7 settimana ${week}`,
+    text,
+    html: recapHtml(text, week, true)
+  };
+  return {
+    payload: payload2,
+    withPhoto: mailWithPhoto(payload2, photo, week)
+  };
+}
+
 // supabase/functions/api/index.ts
 var env = (k) => Deno.env.get(k) || "";
 var db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
@@ -899,6 +935,13 @@ async function worker() {
     if (!n) break;
     let deliveryStarted = false;
     try {
+      if (n.kind === "test") {
+        check(await db.from("notifications").update({
+          status: "uncertain",
+          last_error: "Prova personale: nessun reinvio automatico."
+        }).eq("id", n.id));
+        continue;
+      }
       if (n.delivery_provider && n.delivery_provider !== provider || !n.delivery_provider && n.attempts > 1 && provider === "gmail") {
         check(await db.from("notifications").update({
           status: "uncertain",
@@ -1041,6 +1084,63 @@ Deno.serve(async (req) => {
       ok: true
     };
     switch (b.action) {
+      case "test_email": {
+        const recipient = (user.email || "").trim().toLowerCase();
+        if (!recipient || recipient !== env("ADMIN_EMAIL").trim().toLowerCase()) throw Error("La prova email \xE8 riservata all\u2019organizzatore.");
+        const w = check(await db.from("weeks").select("*").eq("id", b.week).single());
+        const { payload: testPayload, withPhoto } = personalTestMail({
+          from: sendingAddress(env),
+          recipient,
+          week: w.id,
+          questions: decorateWeek(w, []).questions,
+          answers: b.answers,
+          image: b.image
+        });
+        const notification = {
+          id: crypto.randomUUID(),
+          user_id: user.id,
+          week_id: null,
+          kind: "test",
+          key: `test-${user.id}-${Math.floor(Date.now() / 12e4)}`,
+          payload: testPayload,
+          status: "sending",
+          attempts: 1,
+          delivery_provider: mailProvider(env),
+          first_attempt: (/* @__PURE__ */ new Date()).toISOString(),
+          locked_at: (/* @__PURE__ */ new Date()).toISOString()
+        };
+        const inserted = check(await db.from("notifications").upsert(notification, {
+          onConflict: "key",
+          ignoreDuplicates: true
+        }).select("id"));
+        if (!inserted?.length) throw Error("Una prova \xE8 gi\xE0 stata richiesta. Controlla la posta e attendi due minuti prima di riprovare.");
+        let started = false;
+        try {
+          const sender = await createMailSender(env);
+          started = true;
+          const sent = await sender.send(notification, withPhoto);
+          check(await db.from("notifications").update({
+            status: "sent",
+            sent_at: (/* @__PURE__ */ new Date()).toISOString(),
+            provider_id: sent.id,
+            locked_at: null
+          }).eq("id", notification.id));
+        } catch (error2) {
+          const status = started && error2?.retrySafe !== true ? "uncertain" : "cancelled";
+          check(await db.from("notifications").update({
+            status,
+            locked_at: null,
+            last_error: String(error2).slice(0, 1e3)
+          }).eq("id", notification.id));
+          if (status === "uncertain") throw Error("Esito dell\u2019invio non confermato. Controlla la posta prima di riprovare.");
+          throw error2;
+        }
+        result = {
+          ok: true,
+          to: recipient
+        };
+        break;
+      }
       case "state": {
         result = {
           profile,

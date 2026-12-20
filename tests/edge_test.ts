@@ -80,14 +80,24 @@ globalThis.fetch = (async (input: any, init: any = {}) => {
       return new Response(null, { status: 201 });
     }
     if (method === "POST" && table === "notifications") {
+      const inserted: any[] = [];
       for (const row of Array.isArray(body) ? body : [body])
-        if (!queue.some((n) => n.key === row.key))
-          queue.push({
+        if (!queue.some((n) => n.key === row.key)) {
+          const created = {
             ...row,
-            id: `queue-${queue.length}`,
-            status: "pending",
-            attempts: 0,
-          });
+            id: row.id || `queue-${queue.length}`,
+            status: row.status || "pending",
+            attempts: row.attempts || 0,
+          };
+          queue.push(created);
+          inserted.push(created);
+        }
+      if (
+        new Headers(init.headers)
+          .get("prefer")
+          ?.includes("return=representation")
+      )
+        return json(inserted);
       return new Response(null, { status: 201 });
     }
     if (method === "PATCH" && table === "notifications") {
@@ -391,5 +401,70 @@ Deno.test(
     const denied = await invoke("recap", { week: 1 }, "admin-token");
     assert(!denied.response.ok);
     Deno.env.set("EMAIL_ENABLED", "false");
+  },
+);
+
+Deno.test(
+  "personal test sends original answers and photo only to the verified owner, without enabling automation",
+  async () => {
+    const before = deliveries.length;
+    const answers = Object.fromEntries(
+      questions.map((q: any) => [
+        q.id,
+        q.type === "rating"
+          ? "8"
+          : q.type === "number"
+            ? "0"
+            : "Le mie parole <script>originali</script>",
+      ]),
+    );
+    const input = {
+      week: 1,
+      answers,
+      image: "data:image/jpeg;base64,/9j/",
+      to: ["outsider@example.test"],
+    };
+    const denied = await invoke("test_email", input, "participant-token");
+    assert(!denied.response.ok);
+    assert(deliveries.length === before);
+    const missingPhoto = await invoke(
+      "test_email",
+      { ...input, image: "not a photo" },
+      "admin-token",
+    );
+    assert(!missingPhoto.response.ok);
+    const sent = await invoke("test_email", input, "admin-token");
+    assert(sent.response.ok, JSON.stringify(sent.data));
+    assert(sent.data.to === "admin@example.test");
+    assert(deliveries.length === before + 1);
+    const mail = deliveries.at(-1).body;
+    assert(mail.to.length === 1 && mail.to[0] === "admin@example.test");
+    assert(mail.text.includes("Le mie parole <script>originali</script>"));
+    assert(!mail.html.includes("<script>originali</script>"));
+    assert(mail.attachments[0].content === "/9j/");
+    assert(!mail.text.includes("☸ Il pensiero della settimana"));
+    assert(!mail.text.includes("outsider@example.test"));
+    const row = queue.find((n) => n.kind === "test");
+    assert(row.week_id === null && row.status === "sent");
+    assert(!row.payload.attachments);
+    const again = await invoke("test_email", input, "admin-token");
+    assert(!again.response.ok);
+    assert(deliveries.length === before + 1);
+    assert(Deno.env.get("EMAIL_ENABLED") === "false");
+    queue.push({
+      ...row,
+      id: "orphan-test",
+      key: "orphan-test",
+      status: "pending",
+    });
+    Deno.env.set("EMAIL_ENABLED", "true");
+    try {
+      const tick = await invoke("tick", {}, "ignored", "test-cron-secret");
+      assert(tick.response.ok);
+      assert(queue.find((n) => n.id === "orphan-test").status === "uncertain");
+      assert(deliveries.length === before + 1);
+    } finally {
+      Deno.env.set("EMAIL_ENABLED", "false");
+    }
   },
 );

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Window } from "happy-dom";
 import { readFile } from "node:fs/promises";
 
-test("presentation saves a sample photo and answers, resets separately, and never contacts the backend", async () => {
+test("presentation saves samples locally and sends a personal test only after explicit email verification", async () => {
   const win = new Window({ url: "https://example.test/?demo=1&present=1" });
   win.document.write(
     await readFile(new URL("../index.html", import.meta.url), "utf8"),
@@ -97,6 +97,45 @@ test("presentation saves a sample photo and answers, resets separately, and neve
     );
     assert.ok($(".preview-photo").src.startsWith("data:image/jpeg;base64,"));
     assert.ok(document.body.textContent.includes("Completata"));
+    assert.equal(requests, 0);
+    assert.ok(
+      localStorage.getItem("eugi-session").includes("existing-private-session"),
+    );
+    const sentRequests = [];
+    globalThis.fetch = async (url, options) => {
+      requests++;
+      const body = JSON.parse(options.body);
+      sentRequests.push({ url, body });
+      if (url.endsWith("/otp")) return Response.json({});
+      if (url.endsWith("/verify"))
+        return Response.json({
+          access_token: "verified-self-token",
+          refresh_token: "refresh-test",
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
+        });
+      if (url.includes("/functions/"))
+        return Response.json({ ok: true, to: "owner@example.test" });
+      throw Error("Unexpected request");
+    };
+    $("#test-email-address").value = "owner@example.test";
+    $("#test-email-form").dispatchEvent(
+      new win.Event("submit", { cancelable: true }),
+    );
+    for (let i = 0; i < 100 && $("#test-email-code-step").hidden; i++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal($("#test-email-code-step").hidden, false);
+    $("#test-email-code").value = "123456";
+    $("#test-email-form").dispatchEvent(
+      new win.Event("submit", { cancelable: true }),
+    );
+    for (let i = 0; i < 100 && $("#test-email-form"); i++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.ok($("#review").textContent.includes("owner@example.test"));
+    assert.equal(sentRequests[0].body.create_user, false);
+    const send = sentRequests.find((r) => r.body.action === "test_email");
+    assert.equal(send.body.answers.place, "Esempio per la presentazione");
+    assert.equal(send.body.image, saved.submissions[0].photos[0].path);
+    assert.equal(send.body.to, undefined);
     location.hash = "history";
     win.dispatchEvent(new win.Event("hashchange"));
     assert.equal($(".finale-locked"), null);
@@ -114,9 +153,9 @@ test("presentation saves a sample photo and answers, resets separately, and neve
     assert.equal(localStorage.getItem("eugi-presentation-v1"), null);
     assert.equal(localStorage.getItem("eugi-demo"), "unrelated-demo-state");
     assert.ok(
-      localStorage.getItem("eugi-session").includes("existing-private-session"),
+      localStorage.getItem("eugi-session").includes("verified-self-token"),
     );
-    assert.equal(requests, 0);
+    assert.equal(requests, 3);
   } finally {
     await win.happyDOM.abort();
   }

@@ -325,6 +325,39 @@ function bindHome() {
       await save();
     });
   };
+  if (presentation && submission(current().id)) {
+    $("#review").innerHTML =
+      `<section class="card" style="margin-top:24px"><h2>Prova l’email, solo per te.</h2><p class="small">Verranno inviate le risposte e la foto che hai salvato. Nessuna email al gruppo. Verifica prima il tuo indirizzo con un codice.</p><form id="test-email-form"><label for="test-email-address">La tua email di accesso</label><input id="test-email-address" type="email" autocomplete="username" required><div id="test-email-code-step" hidden><label for="test-email-code">Codice ricevuto via email</label><input id="test-email-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10"></div><button class="btn secondary" type="submit" style="margin-top:16px">Verifica la mia email</button></form></section>`;
+    $("#test-email-form").onsubmit = (e) => {
+      e.preventDefault();
+      run(async () => {
+        const address = $("#test-email-address").value.trim();
+        if ($("#test-email-code-step").hidden) {
+          await requestCode(address);
+          $("#test-email-code-step").hidden = false;
+          $("#test-email-address").readOnly = true;
+          $("#test-email-code").required = true;
+          $("#test-email-code").focus();
+          $("#test-email-form button").textContent =
+            "Invia prova solo a questa email";
+          notice(
+            "Inserisci il codice ricevuto per inviare la prova solo a te.",
+          );
+          return;
+        }
+        await login(address, $("#test-email-code").value);
+        const sub = submission(current().id);
+        const sent = await api("test_email", {
+          week: current().id,
+          answers: answersFor(sub),
+          image: sub.photos[0].path,
+        });
+        $("#review").innerHTML =
+          `<section class="card" style="margin-top:24px"><h2>Prova inviata.</h2><p>Destinatario unico: ${esc(sent.to)}.</p><p class="small">Le risposte sono nel messaggio e la foto è allegata. Nessun invio al gruppo.</p></section>`;
+        notice("Email di prova inviata solo a te.");
+      }, e.submitter);
+    };
+  }
 }
 async function save() {
   const w = current();
